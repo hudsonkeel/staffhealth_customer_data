@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>StaffHealth Stability Economics v2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 24px; background: #f5f6f7; color: #222; }
+    h1, h2, h3 { margin: 0 0 8px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 15px; }
+    p { margin: 4px 0 12px; font-size: 13px; line-height: 1.4; }
+    .page-header { margin-bottom: 24px; }
+    .page-header small { display:block; font-size:12px; color:#555; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 16px 18px 18px;
+    }
+    .card-header { margin-bottom: 8px; }
+    .badge {
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:11px;
+      background:#e7edf9;
+      color:#1f4fbf;
+      font-weight:600;
+      margin-left:6px;
+    }
+    label { display:block; font-size:12px; margin-top:8px; margin-bottom:2px; }
+    .row { display:flex; gap:8px; }
+    .row > div { flex:1; }
+    input[type="number"] {
+      width:100%; padding:6px 8px; border-radius:4px;
+      border:1px solid #c7ced9; font-size:13px;
+    }
+    input[type="number"]:focus { outline:none; border-color:#1f4fbf; box-shadow:0 0 0 1px rgba(31,79,191,0.1); }
+    .help { font-size:11px; color:#666; margin-top:1px; }
+    .metric-summary { font-size:13px; margin-top:6px; }
+    .metric-summary strong { font-size:14px; }
+    .pill {
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:600;
+      margin-right:4px;
+    }
+    .pill-low { background:#e5f6ed; color:#1b7a3b; }
+    .pill-mid { background:#fff4d9; color:#9a6a00; }
+    .pill-high { background:#fdeaea; color:#b3261e; }
+    .summary-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; margin-top:8px; }
+    .summary-box {
+      background:#f7f8fa;
+      border-radius:6px;
+      padding:8px 10px;
+      font-size:12px;
+    }
+    .summary-box .label { font-size:11px; color:#666; text-transform:uppercase; letter-spacing:0.03em; }
+    .summary-box .value { font-size:16px; font-weight:700; margin-top:2px; }
+    .summary-box .sub { font-size:11px; color:#555; margin-top:2px; }
+    .tier-tag {
+      display:inline-block;
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:600;
+      margin-top:6px;
+    }
+    .tier-base { background:#e5f6ed; color:#1b7a3b; }
+    .tier-core { background:#fff4d9; color:#9a6a00; }
+    .tier-enterprise { background:#fdeaea; color:#b3261e; }
+    .tiny { font-size:11px; color:#666; margin-top:4px; }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>StaffHealth Stability Economics v2</h1>
+    <small>
+      Next-generation view of the 10 economic drivers behind SHSI + WSI — with fields for real customer values.
+      Defaults are included; operators can override them with their own numbers.
+    </small>
+  </div>
+
+  <!-- STEP 1: CUSTOMER ANCHOR INPUTS -->
+  <div class="card">
+    <div class="card-header">
+      <h2>1. Customer Anchors <span class="badge">Optional Overrides</span></h2>
+      <p>Enter your real numbers where you know them. Leave any field blank to use StaffHealth benchmark assumptions.</p>
+    </div>
+    <div class="grid">
+      <div>
+        <h3>Core Labor & Premiums</h3>
+        <label for="baseRate">Avg fully loaded core hourly rate ($)</label>
+        <input type="number" id="baseRate" placeholder="e.g., 40" oninput="updateModel()" />
+
+        <label for="otMult">OT multiplier</label>
+        <input type="number" id="otMult" step="0.1" placeholder="e.g., 1.5" oninput="updateModel()" />
+
+        <label for="prnRate">Avg PRN/agency hourly rate ($)</label>
+        <input type="number" id="prnRate" placeholder="e.g., 52" oninput="updateModel()" />
+
+        <label for="mOtHours">Monthly OT hours (all clinical roles)</label>
+        <input type="number" id="mOtHours" placeholder="e.g., 180" oninput="updateModel()" />
+
+        <label for="mPrnHours">Monthly PRN/agency hours</label>
+        <input type="number" id="mPrnHours" placeholder="e.g., 260" oninput="updateModel()" />
+      </div>
+
+      <div>
+        <h3>Turnover & Vacancies</h3>
+        <label for="rnExits">Annual RN exits (#)</label>
+        <input type="number" id="rnExits" placeholder="e.g., 6" oninput="updateModel()" />
+
+        <label for="lpnExits">Annual LPN/LVN exits (#)</label>
+        <input type="number" id="lpnExits" placeholder="e.g., 8" oninput="updateModel()" />
+
+        <label for="cnaExits">Annual CNA exits (#)</label>
+        <input type="number" id="cnaExits" placeholder="e.g., 20" oninput="updateModel()" />
+
+        <label for="rnCost">Cost per RN replacement ($)</label>
+        <input type="number" id="rnCost" placeholder="e.g., 35000" oninput="updateModel()" />
+
+        <label for="lpnCost">Cost per LPN/LVN replacement ($)</label>
+        <input type="number" id="lpnCost" placeholder="e.g., 18000" oninput="updateModel()" />
+
+        <label for="cnaCost">Cost per CNA replacement ($)</label>
+        <input type="number" id="cnaCost" placeholder="e.g., 9000" oninput="updateModel()" />
+      </div>
+
+      <div>
+        <h3>Leadership & Drag</h3>
+        <label for="leadHours">Leadership hours/week spent on staffing (ED + DON)</label>
+        <input type="number" id="leadHours" placeholder="e.g., 18" oninput="updateModel()" />
+
+        <label for="leadRate">Blended leadership hourly value ($)</label>
+        <input type="number" id="leadRate" placeholder="e.g., 75" oninput="updateModel()" />
+
+        <label for="vacancyDays">Total vacancy days per year (all clinical FTEs)</label>
+        <input type="number" id="vacancyDays" placeholder="e.g., 900" oninput="updateModel()" />
+
+        <label for="vacancyPremium">Premium cost per vacancy day ($)</label>
+        <input type="number" id="vacancyPremium" placeholder="e.g., 180" oninput="updateModel()" />
+
+        <label for="riskScore">PBJ/survey risk score (0–10)</label>
+        <input type="number" id="riskScore" step="1" min="0" max="10" placeholder="e.g., 4" oninput="updateModel()" />
+
+        <label for="riskDollar">Estimated $ impact per risk point ($)</label>
+        <input type="number" id="riskDollar" placeholder="e.g., 15000" oninput="updateModel()" />
+      </div>
+    </div>
+    <p class="tiny">
+      These anchors feed the 10 economic drivers behind SHSI (volatility) and WSI (workforce drag). You can
+      talk through each assumption with operators and adjust together.
+    </p>
+  </div>
+
+  <br/>
+
+  <!-- STEP 2 + 3: ECONOMIC DRIVERS & SUMMARY -->
+  <div class="grid">
+    <!-- Volatility -->
+    <div class="card">
+      <div class="card-header">
+        <h2>2. Volatility Economics (SHSI)</h2>
+        <p>Drivers 1–5 — OT, premium mix, call-offs & schedule instability, compliance risk, and leadership drag.</p>
+      </div>
+
+      <div class="metric-summary" id="otCostLine"></div>
+      <div class="metric-summary" id="prnCostLine"></div>
+      <div class="metric-summary" id="leadCostLine"></div>
+      <div class="metric-summary" id="riskCostLine"></div>
+
+      <p class="tiny">Volatility cost = OT premium + PRN premium + leadership drag + compliance risk.</p>
+    </div>
+
+    <!-- Drag -->
+    <div class="card">
+      <div class="card-header">
+        <h2>3. Workforce Drag Economics (WSI)</h2>
+        <p>Drivers 6–10 — turnover, vacancy days, and pipeline drag during slow hiring.</p>
+      </div>
+
+      <div class="metric-summary" id="turnoverCostLine"></div>
+      <div class="metric-summary" id="vacancyCostLine"></div>
+
+      <p class="tiny">Workforce drag cost = turnover replacement + premium cost of vacancies.</p>
+    </div>
+
+    <!-- Summary & Pricing Signal -->
+    <div class="card">
+      <div class="card-header">
+        <h2>4. Summary & Pricing Signal</h2>
+        <p>Blends Volatility + Drag into a stability-linked view you can use for pricing conversations.</p>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="label">Volatility Cost</div>
+          <div class="value" id="volatilityTotal">$0</div>
+          <div class="sub">Annual, based on current anchors.</div>
+        </div>
+        <div class="summary-box">
+          <div class="label">Workforce Drag</div>
+          <div class="value" id="dragTotal">$0</div>
+          <div class="sub">Turnover + vacancies.</div>
+        </div>
+        <div class="summary-box">
+          <div class="label">Total Economic Impact</div>
+          <div class="value" id="totalImpact">$0</div>
+          <div class="sub">Volatility + drag combined.</div>
+        </div>
+      </div>
+
+      <div id="tierSummary" style="margin-top:10px; font-size:13px;"></div>
+      <div id="tierTag"></div>
+
+      <p class="tiny">
+        Tier is illustrative only. For example, you might ask for 8–15% of stabilizable upside as StaffHealth's
+        share, calibrated by tier and support intensity.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Default benchmark assumptions (used when fields are blank)
+    const defaults = {
+      baseRate: 40,
+      otMult: 1.5,
+      prnRate: 52,
+      mOtHours: 180,
+      mPrnHours: 260,
+      rnExits: 6,
+      lpnExits: 8,
+      cnaExits: 20,
+      rnCost: 35000,
+      lpnCost: 18000,
+      cnaCost: 9000,
+      leadHours: 18,
+      leadRate: 75,
+      vacancyDays: 900,
+      vacancyPremium: 180,
+      riskScore: 4,
+      riskDollar: 15000
+    };
+
+    function val(id, key) {
+      const el = document.getElementById(id);
+      const v = parseFloat(el.value);
+      return isNaN(v) ? defaults[key] : v;
+    }
+
+    function fmt(x) {
+      return "$" + x.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    }
+
+    function updateModel() {
+      const baseRate = val("baseRate","baseRate");
+      const otMult = val("otMult","otMult");
+      const prnRate = val("prnRate","prnRate");
+      const mOtHours = val("mOtHours","mOtHours");
+      const mPrnHours = val("mPrnHours","mPrnHours");
+      const rnExits = val("rnExits","rnExits");
+      const lpnExits = val("lpnExits","lpnExits");
+      const cnaExits = val("cnaExits","cnaExits");
+      const rnCost = val("rnCost","rnCost");
+      const lpnCost = val("lpnCost","lpnCost");
+      const cnaCost = val("cnaCost","cnaCost");
+      const leadHours = val("leadHours","leadHours");
+      const leadRate = val("leadRate","leadRate");
+      const vacancyDays = val("vacancyDays","vacancyDays");
+      const vacancyPremium = val("vacancyPremium","vacancyPremium");
+      const riskScore = val("riskScore","riskScore");
+      const riskDollar = val("riskDollar","riskDollar");
+
+      // Volatility economics
+      const annualOtHours = mOtHours * 12;
+      const otPremiumRate = baseRate * (otMult - 1);
+      const otCost = annualOtHours * otPremiumRate;
+
+      const annualPrnHours = mPrnHours * 12;
+      const prnPremiumRate = Math.max(prnRate - baseRate, 0);
+      const prnCost = annualPrnHours * prnPremiumRate;
+
+      const leadCost = leadHours * 52 * leadRate;
+
+      const riskCost = riskScore * riskDollar;
+
+      const volatilityTotal = otCost + prnCost + leadCost + riskCost;
+
+      document.getElementById("otCostLine").textContent =
+        "OT premium: " + fmt(otCost) + " / yr ("
+        + annualOtHours.toLocaleString() + " hrs × "
+        + fmt(otPremiumRate) + " premium).";
+
+      document.getElementById("prnCostLine").textContent =
+        "PRN/agency premium: " + fmt(prnCost) + " / yr ("
+        + annualPrnHours.toLocaleString() + " hrs × "
+        + fmt(prnPremiumRate) + " premium).";
+
+      document.getElementById("leadCostLine").textContent =
+        "Leadership drag: " + fmt(leadCost) + " / yr ("
+        + leadHours + " hrs/week × " + fmt(leadRate) + ").";
+
+      document.getElementById("riskCostLine").textContent =
+        "PBJ/survey risk: " + fmt(riskCost) + " / yr ("
+        + riskScore + " risk pts × " + fmt(riskDollar) + ").";
+
+      // Workforce drag economics
+      const turnoverCost =
+        rnExits * rnCost +
+        lpnExits * lpnCost +
+        cnaExits * cnaCost;
+
+      const vacancyCost = vacancyDays * vacancyPremium;
+
+      document.getElementById("turnoverCostLine").textContent =
+        "Turnover replacement cost: " + fmt(turnoverCost) + " / yr (" +
+        rnExits + " RN × " + fmt(rnCost) + ", " +
+        lpnExits + " LPN × " + fmt(lpnCost) + ", " +
+        cnaExits + " CNA × " + fmt(cnaCost) + ").";
+
+      document.getElementById("vacancyCostLine").textContent =
+        "Vacancy drag: " + fmt(vacancyCost) + " / yr (" +
+        vacancyDays.toLocaleString() + " vacancy days × " +
+        fmt(vacancyPremium) + ").";
+
+      const dragTotal = turnoverCost + vacancyCost;
+      const totalImpact = volatilityTotal + dragTotal;
+
+      document.getElementById("volatilityTotal").textContent = fmt(volatilityTotal);
+      document.getElementById("dragTotal").textContent = fmt(dragTotal);
+      document.getElementById("totalImpact").textContent = fmt(totalImpact);
+
+      // Simple tier recommendation based on totalImpact
+      let tierText = "";
+      let tagHtml = "";
+      if (totalImpact < 300000) {
+        tierText = "Economic impact is meaningful but contained. This looks like a Base Tier account: targeted elasticity and selective sourcing, lighter-touch pricing.";
+        tagHtml = '<span class="tier-tag tier-base">Suggested Tier: Base</span>';
+      } else if (totalImpact < 800000) {
+        tierText = "Economic impact is significant. This looks like a Core Tier account: blended elasticity + sourcing program, mid-range stability-linked pricing.";
+        tagHtml = '<span class="tier-tag tier-core">Suggested Tier: Core</span>';
+      } else {
+        tierText = "Economic impact is very large. This looks like an Enterprise Tier account: full elasticity + sourcing, strategic pricing with strong ROI story.";
+        tagHtml = '<span class="tier-tag tier-enterprise">Suggested Tier: Enterprise</span>';
+      }
+      document.getElementById("tierSummary").textContent = tierText;
+      document.getElementById("tierTag").innerHTML = tagHtml;
+    }
+
+    // Initial calculation on load
+    updateModel();
+  </script>
+</body>
+</html>
